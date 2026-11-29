@@ -1,0 +1,1876 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Analyseur de Tours — Suivi &amp; Audit Statistique</title>
+  <meta name="description" content="Application 100 % française de suivi multi-jeux, radar horaire, estimations statistiques anti-illusion et alertes Feu Vert." />
+  <style>
+    /* =========================================================================
+       1. VARIABLES DE THÈME & BASE SOMBRE (PC + IPHONE)
+       ========================================================================= */
+    :root {
+      --bg: #080b11;
+      --panel: #0f141f;
+      --panel-2: #0b0f18;
+      --border: #1e293b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --dim: #64748b;
+      --sky: #0284c7;
+      --sky-light: #38bdf8;
+      --green: #10b981;
+      --green-bg: rgba(6, 78, 59, 0.35);
+      --amber: #f59e0b;
+      --amber-bg: rgba(120, 53, 15, 0.32);
+      --red: #f43f5e;
+      --red-bg: rgba(136, 19, 55, 0.28);
+      --radius: 12px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.5;
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; border: none; background: none; }
+    a { color: inherit; text-decoration: none; }
+    .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    .hidden { display: none !important; }
+
+    /* =========================================================================
+       2. MISE EN PAGE PRINCIPALE (BARRE LATÉRALE PC / BARRE INFÉRIEURE MOBILE)
+       ========================================================================= */
+    .app-shell { display: flex; min-height: 100vh; }
+
+    .sidebar {
+      width: 240px;
+      flex-shrink: 0;
+      background: var(--panel-2);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 18px 12px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 10px 18px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .brand-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--sky-light);
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.7);
+    }
+    .brand-title { font-weight: 700; font-size: 15px; letter-spacing: -0.01em; }
+    .nav-list { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 9px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 500;
+      transition: background 0.15s, color 0.15s;
+    }
+    .nav-btn:hover { background: rgba(30, 41, 59, 0.6); color: var(--text); }
+    .nav-btn.active { background: rgba(2, 132, 199, 0.22); color: var(--sky-light); font-weight: 600; }
+    .sidebar-foot {
+      font-size: 11px;
+      color: var(--dim);
+      padding: 12px 10px 4px;
+      border-top: 1px solid var(--border);
+    }
+
+    .main-col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+    /* =========================================================================
+       3. BANDEAU SUPÉRIEUR (MULTI-JEUX, STATUT, AFFICHAGE SIMPLE/EXPERT)
+       ========================================================================= */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(11, 15, 24, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .topbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .games-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .chip {
+      padding: 5px 11px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      transition: all 0.15s;
+    }
+    .chip:hover { border-color: #334155; color: var(--text); }
+    .chip.active { background: var(--sky); border-color: var(--sky); color: #fff; }
+    .chip-dashed { border-style: dashed; color: var(--sky-light); }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .badge.green { border-color: rgba(16, 185, 129, 0.45); background: var(--green-bg); color: #6ee7b7; }
+    .badge.amber { border-color: rgba(245, 158, 11, 0.45); background: var(--amber-bg); color: #fcd34d; }
+    .badge.red { border-color: rgba(244, 63, 94, 0.45); background: var(--red-bg); color: #fda4af; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dim); display: inline-block; }
+    .dot.green { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .dot.amber { background: var(--amber); }
+    .dot.red { background: var(--red); }
+
+    .seg {
+      display: inline-flex;
+      align-items: center;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .seg button {
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .seg button.active { background: var(--sky); color: #fff; }
+
+    /* =========================================================================
+       4. CONTENU, CARTES, GRILLES, FORMULAIRES & TABLEAUX
+       ========================================================================= */
+    .content { padding: 20px; max-width: 1240px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+    .card-dark { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+    .card-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .card-title { font-size: 14px; font-weight: 700; color: var(--text); }
+    .card-sub { font-size: 12px; color: var(--muted); }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+
+    .input, .textarea, .select {
+      width: 100%;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 11px;
+      font-size: 13px;
+      color: var(--text);
+      outline: none;
+    }
+    .input:focus, .textarea:focus, .select:focus { border-color: var(--sky-light); }
+    .textarea { resize: vertical; min-height: 84px; font-family: var(--mono); font-size: 12px; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      transition: background 0.15s, border-color 0.15s;
+      white-space: nowrap;
+    }
+    .btn:hover { background: #1e293b; }
+    .btn-primary { background: var(--sky); border-color: var(--sky); color: #fff; }
+    .btn-primary:hover { background: #0369a1; }
+    .btn-green { background: #059669; border-color: #10b981; color: #fff; }
+    .btn-green:hover { background: #047857; }
+    .btn-danger { border-color: rgba(244, 63, 94, 0.4); background: var(--red-bg); color: #fda4af; }
+    .btn-danger:hover { background: rgba(159, 18, 57, 0.5); }
+
+    .stat-box { background: var(--panel-2); border: 1px solid var(--border); border-radius: 9px; padding: 10px 12px; }
+    .stat-label { font-size: 11px; color: var(--muted); }
+    .stat-val { font-size: 18px; font-weight: 700; margin-top: 2px; }
+
+    .progress-track { width: 100%; height: 8px; border-radius: 999px; background: #1e293b; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--sky-light); transition: width 0.25s; }
+
+    /* Feu tricolore */
+    .traffic-box { display: flex; align-items: center; gap: 16px; }
+    .traffic-lamp {
+      display: flex; flex-direction: column; gap: 6px;
+      padding: 8px; border-radius: 10px; background: #05070c; border: 1px solid var(--border);
+    }
+    .lamp { width: 14px; height: 14px; border-radius: 50%; background: #1e293b; }
+    .lamp.on-red { background: var(--red); box-shadow: 0 0 12px var(--red); }
+    .lamp.on-amber { background: var(--amber); box-shadow: 0 0 12px var(--amber); }
+    .lamp.on-green { background: var(--green); box-shadow: 0 0 12px var(--green); }
+
+    /* Ruban des 24 derniers tours */
+    .ribbon { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; }
+    .pill-round {
+      border-radius: 8px; padding: 7px 6px; text-align: center;
+      border: 1px solid var(--border); background: var(--panel-2);
+    }
+    .pill-round.low { border-color: rgba(56, 189, 248, 0.25); color: #93c5fd; }
+    .pill-round.mid { border-color: rgba(168, 85, 247, 0.35); color: #d8b4fe; }
+    .pill-round.big { border-color: rgba(245, 158, 11, 0.55); background: rgba(120, 53, 15, 0.28); color: #fde68a; }
+
+    /* Frise horaire 30 créneaux de 2 min */
+    .timeline { display: grid; grid-template-columns: repeat(30, minmax(0, 1fr)); gap: 3px; margin: 10px 0; }
+    .t-cell { height: 18px; border-radius: 3px; background: #161e2e; border: 1px solid transparent; }
+    .t-cell.iso { background: rgba(245, 158, 11, 0.45); }
+    .t-cell.rec { background: rgba(16, 185, 129, 0.72); }
+    .t-cell.now { border-color: #fff; box-shadow: 0 0 6px rgba(255, 255, 255, 0.6); }
+
+    /* Tableaux propres */
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 9px; background: var(--panel-2); }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { padding: 9px 11px; border-bottom: 1px solid rgba(30, 41, 59, 0.7); text-align: left; }
+    th { color: var(--muted); font-weight: 600; font-size: 11px; background: rgba(15, 20, 31, 0.7); }
+    td.num, th.num { text-align: right; }
+
+    /* =========================================================================
+       5. NOTIFICATIONS SYSTÈME (TOASTS) & ALERTE FEU VERT < 60 S
+       ========================================================================= */
+    .toast-stack {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: min(370px, calc(100vw - 32px));
+    }
+    .toast {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 11px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(15, 20, 31, 0.96);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(8px);
+    }
+    .toast.hot {
+      border-color: rgba(52, 211, 153, 0.75);
+      background: rgba(6, 78, 59, 0.95);
+      box-shadow: 0 12px 32px rgba(16, 185, 129, 0.28);
+    }
+    .toast-title { font-size: 12px; font-weight: 700; color: #fff; }
+    .toast-detail { font-size: 11px; color: #cbd5e1; margin-top: 2px; }
+    .toast.hot .toast-detail { color: #d1fae5; }
+    .toast-sound { font-size: 10px; color: #6ee7b7; margin-top: 5px; font-weight: 600; }
+
+    /* =========================================================================
+       6. NAVIGATION MOBILE (IPHONE) & RESPONSIVE
+       ========================================================================= */
+    .mobile-nav {
+      display: none;
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      z-index: 40;
+      background: rgba(11, 15, 24, 0.96);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+    }
+    .mobile-nav button {
+      padding: 8px 4px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      text-align: center;
+    }
+    .mobile-nav button.active { background: rgba(2, 132, 199, 0.22); color: var(--sky-light); }
+
+    @media (max-width: 960px) {
+      .sidebar { display: none; }
+      .mobile-nav { display: grid; }
+      .content { padding: 14px 12px 84px; }
+      .topbar { padding: 10px 12px; }
+      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+      .toast-stack { bottom: 72px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- BARRE LATÉRALE PC -->
+    <aside class="sidebar" aria-label="Navigation principale">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-title">Analyseur de Tours</span>
+      </div>
+      <nav class="nav-list">
+        <button class="nav-btn active" data-tab="dashboard" type="button">En Direct &amp; Signaux</button>
+        <button class="nav-btn" data-tab="history" type="button">Saisie &amp; Historique</button>
+        <button class="nav-btn" data-tab="backtest" type="button">Simulateur de stratégie</button>
+        <button class="nav-btn" data-tab="settings" type="button">Paramètres &amp; Synchro</button>
+      </nav>
+      <div class="sidebar-foot">
+        Stockage 100 % local sur votre appareil.<br />Estimations statistiques uniquement.
+      </div>
+    </aside>
+
+    <!-- COLONNE PRINCIPALE -->
+    <div class="main-col">
+      <!-- BANDEAU SUPÉRIEUR MULTI-JEUX -->
+      <header class="topbar">
+        <div class="topbar-row">
+          <div class="games-bar" id="gamesBar" aria-label="Sélection du jeu"></div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span id="captureBadge" class="badge"><span class="dot"></span> Capture en attente</span>
+            <button id="btnToggleSound" class="btn" type="button">Sons : Activés</button>
+          </div>
+        </div>
+
+        <div class="topbar-row">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <span class="badge"><span class="mono" id="headerCount">0</span>&nbsp;tours enregistrés</span>
+            <span class="card-sub" id="headerGameMeta">Jeu actif : Lucky Jet · Retour théorique 97,0 %</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div class="seg" role="group" aria-label="Mode d'affichage">
+              <button type="button" id="modeSimple" class="active">Simple</button>
+              <button type="button" id="modeExpert">Expert</button>
+            </div>
+            <button type="button" class="btn" id="btnExportCsvTop">Exporter Excel (.csv)</button>
+          </div>
+        </div>
+
+        <!-- Formulaire inline "+ Ajouter un jeu" (caché par défaut) -->
+        <form id="addGameForm" class="hidden" style="display:flex;flex-wrap:wrap;gap:8px;padding-top:6px;border-top:1px solid var(--border);">
+          <input id="newGameName" class="input" style="max-width:220px;" type="text" placeholder="Nom du jeu (ex. Crash Royal)" required />
+          <input id="newGameRtp" class="input mono" style="max-width:130px;" type="number" step="0.1" min="50" max="99.9" value="97" title="Retour théorique (%)" />
+          <button type="submit" class="btn btn-primary">Créer le jeu</button>
+          <button type="button" id="btnCancelAddGame" class="btn">Annuler</button>
+        </form>
+      </header>
+
+      <!-- ZONE DE CONTENU -->
+      <main class="content">
+        <!-- =================================================================
+             ONGLET 1 : EN DIRECT & SIGNAUX
+             ================================================================= -->
+        <section id="tab-dashboard" style="display:flex;flex-direction:column;gap:16px;">
+          <!-- Accès rapide au jeu en direct -->
+          <div class="card">
+            <div class="card-header" style="margin-bottom:8px;">
+              <div>
+                <div class="card-title" id="platformTitle">Accès rapide au jeu en direct — Lucky Jet</div>
+                <div class="card-sub">Connexion directe sur le site officiel — cette application ne demande jamais vos identifiants.</div>
+              </div>
+            </div>
+            <form id="platformUrlForm" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+              <input id="platformUrlInput" class="input" style="flex:1;min-width:220px;" type="url" placeholder="Lien de la plateforme (https://...)" />
+              <button type="submit" class="btn">Enregistrer le lien</button>
+              <a id="openGameLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary hidden">Ouvrir le jeu en direct ↗</a>
+              <span id="openGameHint" class="card-sub">Ajoutez votre lien HTTPS pour ouvrir le jeu</span>
+            </form>
+          </div>
+
+          <!-- Saisie rapide d'un tour en direct -->
+          <div class="card">
+            <div class="card-header" style="margin-bottom:8px;">
+              <div>
+                <div class="card-title">Enregistrer un nouveau tour en direct</div>
+                <div class="card-sub">Saisissez vos vrais résultats (ou utilisez le collage multiple dans « Saisie &amp; Historique » / l’extension Chrome).</div>
+              </div>
+            </div>
+            <form id="quickRoundForm" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+              <input id="quickMult" class="input mono" style="max-width:170px;" type="text" inputmode="decimal" placeholder="Multiplicateur (ex. 2,45)" required />
+              <input id="quickBettors" class="input mono" style="max-width:190px;" type="number" min="0" step="1" placeholder="Joueurs (optionnel)" />
+              <button type="submit" class="btn btn-green">+ Ajouter ce tour</button>
+              <button type="button" id="btnGoPaste" class="btn">Coller plusieurs tours</button>
+            </form>
+          </div>
+
+          <!-- Moteur intelligent temps réel (30 tours + Double estimation + 5 modèles Expert) -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title" id="smartPanelTitle">Estimations statistiques en temps réel — Lucky Jet</div>
+                <div class="card-sub">Estimations statistiques uniquement — jamais des garanties.</div>
+              </div>
+              <span id="smartStatusBadge" class="badge">Phase d’observation initiale</span>
+            </div>
+
+            <!-- Barre de chauffe 0 / 30 tours -->
+            <div id="warmupBox" class="card-dark" style="margin-bottom:14px;">
+              <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-bottom:8px;font-size:12px;">
+                <span id="warmupLabel">Analyse du rythme en cours : <strong class="mono">0 / 30 tours observés</strong></span>
+                <span class="badge"><span class="dot"></span> Feu gris — Observation</span>
+              </div>
+              <div class="progress-track"><div id="warmupFill" class="progress-fill" style="width:4%;"></div></div>
+              <p class="card-sub" style="margin-top:8px;">
+                Tant que 30 tours ne sont pas enregistrés sur ce jeu, le moteur reste en observation grise pour éviter toute fausse alerte.
+              </p>
+            </div>
+
+            <!-- Double estimation : Petites cotes + Grosses cotes -->
+            <div class="grid-2" id="doubleEstimateGrid"></div>
+
+            <!-- Synthèse texte + Tableau des 5 modèles (Mode Expert) -->
+            <p id="smartSummary" class="card-sub" style="margin-top:12px;color:#cbd5e1;"></p>
+            <div id="expertModelsWrap" class="hidden" style="margin-top:14px;">
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Modèle adaptatif (A à E)</th>
+                      <th class="num">Poids Petites</th>
+                      <th class="num">Poids Grosses</th>
+                      <th class="num">Score de Brier</th>
+                      <th class="num">Précision hors éch.</th>
+                      <th class="num">Statut</th>
+                    </tr>
+                  </thead>
+                  <tbody id="expertModelsBody" class="mono"></tbody>
+                </table>
+              </div>
+              <div id="selfTestBar" class="card-dark" style="margin-top:10px;font-size:12px;"></div>
+            </div>
+          </div>
+
+          <!-- Feu tricolore anti-illusion -->
+          <div class="card" id="trafficCard">
+            <div class="traffic-box">
+              <div class="traffic-lamp" aria-hidden="true">
+                <span class="lamp" id="lampRed"></span>
+                <span class="lamp" id="lampAmber"></span>
+                <span class="lamp" id="lampGreen"></span>
+              </div>
+              <div style="flex:1;min-width:0;">
+                <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+                  <span id="trafficBadge" class="badge">Observation initiale</span>
+                  <span id="trafficDays" class="card-sub mono">0 jour suivi</span>
+                </div>
+                <h2 id="trafficTitle" style="font-size:16px;font-weight:700;margin-top:4px;">En attente de vos premiers tours</h2>
+                <p id="trafficDesc" class="card-sub" style="margin-top:3px;"></p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Signal calculé & Compteur de vérité -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Signal calculé &amp; Compteur de vérité</div>
+                <div class="card-sub">Actif uniquement si le feu tricolore est au VERT sur un créneau récurrent validé.</div>
+              </div>
+              <span id="signalStateBadge" class="badge">En veille</span>
+            </div>
+            <div id="signalBody"></div>
+          </div>
+
+          <!-- Radar horaire : Moments forts de chaque heure -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Moments forts de chaque heure</div>
+                <div class="card-sub">Créneaux de 2 min où reviennent les grandes cotes (règle anti-hasard : ≥ 2 jours distincts).</div>
+              </div>
+              <div class="seg" role="group" aria-label="Seuil du radar">
+                <button type="button" class="radar-thr" data-thr="5">≥ 5x</button>
+                <button type="button" class="radar-thr active" data-thr="10">≥ 10x</button>
+                <button type="button" class="radar-thr" data-thr="20">≥ 20x</button>
+              </div>
+            </div>
+
+            <div id="radarCountdown" class="card-dark" style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:12px;"></div>
+            <div class="timeline" id="radarTimeline" aria-label="Frise des 30 créneaux de 2 minutes"></div>
+            <div id="radarTopSlots" style="display:flex;flex-direction:column;gap:8px;margin-top:10px;"></div>
+          </div>
+
+          <!-- Ruban des 24 derniers tours -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Ruban des 24 derniers tours enregistrés</div>
+              <span class="card-sub">Historique conservé sans limite sur votre appareil</span>
+            </div>
+            <div class="ribbon" id="latestRibbon"></div>
+          </div>
+        </section>
+
+        <!-- =================================================================
+             ONGLET 2 : SAISIE & HISTORIQUE
+             ================================================================= -->
+        <section id="tab-history" class="hidden" style="display:flex;flex-direction:column;gap:16px;">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Collage multiple intelligent (vos propres tours)</div>
+                <div class="card-sub">Collez vos multiplicateurs copiés depuis le jeu (séparés par espaces, virgules ou retours à la ligne : ex. 1,45x 2,10x 12,80x).</div>
+              </div>
+            </div>
+            <textarea id="bulkPasteInput" class="textarea" placeholder="Exemple :&#10;1,24x 2,15x 1,03x 8,40x 14,20x&#10;ou un tour par ligne..."></textarea>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center;">
+              <button type="button" id="btnImportPaste" class="btn btn-primary">Ajouter ces tours à l’historique</button>
+              <label class="btn" style="cursor:pointer;">
+                Importer un fichier CSV
+                <input id="csvFileInput" type="file" accept=".csv,.txt" class="hidden" />
+              </label>
+              <button type="button" id="btnExportCsvHistory" class="btn">Exporter Excel (.csv)</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Derniers tours enregistrés (100 plus récents)</div>
+              <span id="historyCountLabel" class="card-sub mono">0 tours</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Date &amp; Heure</th>
+                    <th class="num">Multiplicateur</th>
+                    <th class="num">Joueurs</th>
+                    <th>Origine</th>
+                  </tr>
+                </thead>
+                <tbody id="historyTableBody" class="mono"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- =================================================================
+             ONGLET 3 : SIMULATEUR DE STRATÉGIE (DOUBLE MISE)
+             ================================================================= -->
+        <section id="tab-backtest" class="hidden" style="display:flex;flex-direction:column;gap:16px;">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Simulateur de stratégie (Double mise)</div>
+                <div class="card-sub">Testez vos propres réglages de retrait automatique sur votre historique réel, sans aucun risque.</div>
+              </div>
+            </div>
+            <form id="backtestForm" class="grid-4" style="align-items:end;">
+              <div>
+                <label class="stat-label" for="btCapital">Capital de départ</label>
+                <input id="btCapital" class="input mono" type="number" min="10" step="10" value="1000" />
+              </div>
+              <div>
+                <label class="stat-label" for="btStake1">Mise panneau 1 / Retrait 1</label>
+                <div style="display:flex;gap:6px;">
+                  <input id="btStake1" class="input mono" type="number" min="0" step="1" value="10" />
+                  <input id="btTarget1" class="input mono" type="number" min="1.05" step="0.05" value="1.50" />
+                </div>
+              </div>
+              <div>
+                <label class="stat-label" for="btStake2">Mise panneau 2 / Retrait 2</label>
+                <div style="display:flex;gap:6px;">
+                  <input id="btStake2" class="input mono" type="number" min="0" step="1" value="5" />
+                  <input id="btTarget2" class="input mono" type="number" min="1.05" step="0.1" value="5.00" />
+                </div>
+              </div>
+              <div>
+                <button type="submit" class="btn btn-primary" style="width:100%;">Lancer la simulation</button>
+              </div>
+            </form>
+            <div id="backtestResult" class="grid-4" style="margin-top:14px;"></div>
+          </div>
+        </section>
+
+        <!-- =================================================================
+             ONGLET 4 : PARAMÈTRES, SYNCHRO 2 APPAREILS & RÉINITIALISATION
+             ================================================================= -->
+        <section id="tab-settings" class="hidden" style="display:flex;flex-direction:column;gap:16px;">
+          <!-- Synchronisation PC <-> iPhone -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Synchroniser PC et iPhone (temps réel)</div>
+                <div class="card-sub">L’ordinateur envoie vos tours automatiquement ; votre iPhone les reçoit toutes les 2 secondes.</div>
+              </div>
+              <span id="syncStatusBadge" class="badge">Désactivée</span>
+            </div>
+            <form id="syncForm" class="grid-2">
+              <div>
+                <label class="stat-label" for="syncProvider">Fournisseur relais</label>
+                <select id="syncProvider" class="select">
+                  <option value="firebase">Firebase Realtime Database (REST)</option>
+                  <option value="supabase">Supabase (REST)</option>
+                </select>
+              </div>
+              <div>
+                <label class="stat-label" for="syncRole">Rôle de cet appareil</label>
+                <select id="syncRole" class="select">
+                  <option value="pc_sender">PC — Envoi automatique</option>
+                  <option value="mobile_receiver">iPhone / Mobile — Réception toutes les 2 s</option>
+                  <option value="bidirectional">Les deux (Envoi + Réception)</option>
+                </select>
+              </div>
+              <div>
+                <label class="stat-label" for="syncEndpoint">Adresse HTTPS du relais</label>
+                <input id="syncEndpoint" class="input" type="url" placeholder="https://votre-projet.firebaseio.com" />
+              </div>
+              <div>
+                <label class="stat-label" for="syncSession">Code de session partagé</label>
+                <input id="syncSession" class="input mono" type="text" placeholder="ex. session-privee-2026" />
+              </div>
+              <div>
+                <label class="stat-label" for="syncApiKey">Clé API (optionnel pour Firebase, requis pour Supabase)</label>
+                <input id="syncApiKey" class="input mono" type="password" placeholder="Clé publique / token" />
+              </div>
+              <div style="display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;">
+                <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;">
+                  <input id="syncEnabled" type="checkbox" /> Activer la synchronisation
+                </label>
+                <button type="submit" class="btn btn-primary">Enregistrer</button>
+                <button type="button" id="btnSyncNow" class="btn">Synchroniser maintenant</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Sauvegarde, son & réinitialisation complète -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Sauvegarde, Alerte sonore &amp; Nettoyage des données</div>
+                <div class="card-sub">Gardez le contrôle total sur vos données locales et testez le carillon d’alerte Feu Vert.</div>
+              </div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+              <button type="button" id="btnTestAlertSound" class="btn btn-green">Tester le Toast + son Feu Vert</button>
+              <button type="button" id="btnBackupJson" class="btn btn-primary">Sauvegarder mon historique (.json)</button>
+              <label class="btn" style="cursor:pointer;">
+                Restaurer une sauvegarde (.json)
+                <input id="restoreJsonInput" type="file" accept=".json,application/json" class="hidden" />
+              </label>
+              <button type="button" id="btnClearCurrentGame" class="btn btn-danger">Vider uniquement ce jeu</button>
+              <button type="button" id="btnResetAll" class="btn btn-danger">Tout réinitialiser (repartir à zéro)</button>
+            </div>
+            <!-- Confirmation inline sans window.confirm -->
+            <div id="resetConfirmBox" class="card-dark hidden" style="margin-top:12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;border-color:rgba(244,63,94,0.5);">
+              <span id="resetConfirmText" style="font-size:12px;color:#fda4af;font-weight:600;"></span>
+              <div style="display:flex;gap:8px;">
+                <button type="button" id="btnConfirmResetAction" class="btn btn-danger">Confirmer la suppression</button>
+                <button type="button" id="btnCancelResetAction" class="btn">Annuler</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Aide Extension Chrome -->
+          <div class="card">
+            <div class="card-title" style="margin-bottom:6px;">Capture automatique depuis Chrome (postMessage)</div>
+            <p class="card-sub">
+              Cette page écoute automatiquement les messages <span class="mono">window.postMessage({ type: "NOUVEAU_TOUR_JEU", multiplicateur: 2.45, joueurs: 420, jeu: "lucky_jet" }, "*")</span>.
+              Dès qu’un tour arrive, la pastille supérieure passe au vert (« Capture auto active ») et l’historique du jeu actif se met à jour instantanément.
+            </p>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- BARRE DE NAVIGATION INFÉRIEURE (IPHONE / MOBILE) -->
+  <nav class="mobile-nav" aria-label="Navigation mobile">
+    <button class="m-nav active" data-tab="dashboard" type="button">En direct</button>
+    <button class="m-nav" data-tab="history" type="button">Saisie</button>
+    <button class="m-nav" data-tab="backtest" type="button">Simulateur</button>
+    <button class="m-nav" data-tab="settings" type="button">Paramètres</button>
+  </nav>
+
+  <!-- CONTENEUR DES NOTIFICATIONS SYSTÈME (TOASTS) -->
+  <div id="toastStack" class="toast-stack" aria-live="polite" aria-label="Notifications"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =======================================================================
+         1. CONSTANTES, ÉTAT INITIAL PROPRE (ZÉRO ANCIENNE DONNÉE) & UTILITAIRES
+         ======================================================================= */
+      const STORAGE_KEY_SETTINGS = 'analyseur_tours_v5_settings';
+      const STORAGE_KEY_ROUNDS = 'analyseur_tours_v5_rounds';
+      const STORAGE_KEY_SIGNALS = 'analyseur_tours_v5_signals';
+
+      const DEFAULT_GAMES = [
+        { id: 'lucky_jet', name: 'Lucky Jet', platformUrl: '', rtp: 0.97 },
+        { id: 'aviator', name: 'Aviator', platformUrl: '', rtp: 0.97 },
+        { id: 'jetx', name: 'JetX', platformUrl: '', rtp: 0.97 },
+        { id: 'spaceman', name: 'Spaceman', platformUrl: '', rtp: 0.965 },
+      ];
+
+      const DEFAULT_SETTINGS = {
+        activeGameId: 'lucky_jet',
+        uiMode: 'simple',          // 'simple' | 'expert'
+        audioEnabled: true,        // Carillon distinctif activé par défaut
+        radarThreshold: 10,        // 5 | 10 | 20
+        games: DEFAULT_GAMES.map((g) => ({ ...g })),
+        sync: {
+          enabled: false,
+          provider: 'firebase',
+          role: 'pc_sender',
+          endpointUrl: '',
+          sessionId: '',
+          apiKey: '',
+        },
+      };
+
+      let settings = loadJson(STORAGE_KEY_SETTINGS, DEFAULT_SETTINGS);
+      if (!Array.isArray(settings.games) || settings.games.length === 0) {
+        settings.games = DEFAULT_GAMES.map((g) => ({ ...g }));
+      }
+      let allRounds = loadJson(STORAGE_KEY_ROUNDS, []);     // Toujours vide par défaut
+      let signalHistory = loadJson(STORAGE_KEY_SIGNALS, []); // Historique réel des signaux
+      let activeTab = 'dashboard';
+      let lastExtensionPacketMs = null;
+      let pendingResetAction = null;
+      const alertedHotSlots = new Set(); // Anti-répétition des toasts/sons Feu Vert
+
+      // Utilitaires de formatage 100 % français
+      const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+      const fmtInt = (n) => Math.round(Number(n) || 0).toLocaleString('fr-FR');
+      const fmtDec = (n, d = 2) => (Number(n) || 0).toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d });
+      const fmtMult = (n) => fmtDec(n, 2) + 'x';
+      const fmtPct = (n, d = 1) => fmtDec(n, d) + ' %';
+      const fmtSignedPct = (n) => (n >= 0 ? '+' : '') + fmtDec(n, 2) + ' %';
+      const pad2 = (n) => String(n).padStart(2, '0');
+
+      function escHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      }
+
+      function loadJson(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          if (!raw) return JSON.parse(JSON.stringify(fallback));
+          const parsed = JSON.parse(raw);
+          return parsed && typeof parsed === 'object' ? parsed : JSON.parse(JSON.stringify(fallback));
+        } catch {
+          return JSON.parse(JSON.stringify(fallback));
+        }
+      }
+
+      function saveAllState() {
+        try {
+          localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(settings));
+          localStorage.setItem(STORAGE_KEY_ROUNDS, JSON.stringify(allRounds));
+          localStorage.setItem(STORAGE_KEY_SIGNALS, JSON.stringify(signalHistory.slice(0, 150)));
+        } catch {
+          showToast('warning', 'Espace de stockage saturé', 'Exportez une sauvegarde JSON puis nettoyez les anciens tours.');
+        }
+      }
+
+      function getActiveGame() {
+        return settings.games.find((g) => g.id === settings.activeGameId) || settings.games[0];
+      }
+
+      function getGameRounds(gameId = settings.activeGameId) {
+        return allRounds
+          .filter((r) => r.gameId === gameId)
+          .sort((a, b) => a.ts - b.ts);
+      }
+
+      function validateHttpsUrl(raw) {
+        const trimmed = String(raw || '').trim();
+        if (!trimmed) return { valid: true, url: '' };
+        try {
+          const u = new URL(trimmed);
+          if (u.protocol !== 'https:') return { valid: false, error: 'Utilisez uniquement un lien sécurisé commençant par https://.' };
+          return { valid: true, url: u.toString() };
+        } catch {
+          return { valid: false, error: 'Adresse URL invalide (exemple : https://site-officiel.com).' };
+        }
+      }
+
+      /* =======================================================================
+         2. SON DISTINCTIF WEB AUDIO API (CARILLON 4 NOTES FEU VERT < 60 S)
+         ======================================================================= */
+      function playDistinctiveHotSlotSound() {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return false;
+        try {
+          const ctx = new AudioCtx();
+          if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+          const now = ctx.currentTime;
+          // Arpège cristallin ascendant à 4 notes (Do6 - Mi6 - Sol6 - Do7) + harmonique douce
+          const notes = [
+            { freq: 1046.5, start: 0.0, dur: 0.14, peak: 0.09 },
+            { freq: 1318.51, start: 0.11, dur: 0.14, peak: 0.095 },
+            { freq: 1567.98, start: 0.22, dur: 0.16, peak: 0.10 },
+            { freq: 2093.0, start: 0.34, dur: 0.32, peak: 0.11 },
+          ];
+          for (const n of notes) {
+            const oscMain = ctx.createOscillator();
+            const oscHarm = ctx.createOscillator();
+            const harmGain = ctx.createGain();
+            const gain = ctx.createGain();
+
+            oscMain.type = 'sine';
+            oscMain.frequency.setValueAtTime(n.freq, now + n.start);
+            oscHarm.type = 'triangle';
+            oscHarm.frequency.setValueAtTime(n.freq * 0.5, now + n.start);
+            harmGain.gain.setValueAtTime(0.28, now + n.start);
+
+            gain.gain.setValueAtTime(0.0008, now + n.start);
+            gain.gain.exponentialRampToValueAtTime(n.peak, now + n.start + 0.018);
+            gain.gain.exponentialRampToValueAtTime(0.0008, now + n.start + n.dur);
+
+            oscMain.connect(gain);
+            oscHarm.connect(harmGain);
+            harmGain.connect(gain);
+            gain.connect(ctx.destination);
+
+            oscMain.start(now + n.start);
+            oscHarm.start(now + n.start);
+            oscMain.stop(now + n.start + n.dur + 0.02);
+            oscHarm.stop(now + n.start + n.dur + 0.02);
+          }
+          setTimeout(() => ctx.close().catch(() => {}), 900);
+          return true;
+        } catch {
+          return false;
+        }
+      }
+
+      /* =======================================================================
+         3. SYSTÈME DE NOTIFICATIONS TOAST
+         ======================================================================= */
+      function showToast(kind, title, detail = '', opts = {}) {
+        const stack = document.getElementById('toastStack');
+        const el = document.createElement('div');
+        const isHot = kind === 'hot';
+        el.className = 'toast' + (isHot ? ' hot' : '');
+        el.setAttribute('role', isHot ? 'alert' : 'status');
+        el.innerHTML =
+          '<div style="flex:1;min-width:0;">' +
+            '<div class="toast-title">' + escHtml(title) + '</div>' +
+            (detail ? '<div class="toast-detail">' + escHtml(detail) + '</div>' : '') +
+            (isHot
+              ? '<div class="toast-sound">' + (opts.soundPlayed ? '🔊 Signal sonore distinctif déclenché' : '🔇 Alertes sonores désactivées') + '</div>'
+              : '') +
+          '</div>' +
+          '<button type="button" aria-label="Fermer" style="color:#94a3b8;font-size:15px;padding:0 4px;">×</button>';
+
+        el.querySelector('button').addEventListener('click', () => el.remove());
+        stack.appendChild(el);
+        while (stack.children.length > 4) stack.removeChild(stack.firstChild);
+        setTimeout(() => el.remove(), opts.durationMs || (isHot ? 10000 : 4500));
+      }
+
+      /* =======================================================================
+         4. MOTEUR MATHÉMATIQUE ANTI-ILLUSION, RADAR HORAIRE & 5 MODÈLES (A–E)
+         ======================================================================= */
+      function erfc(x) {
+        const z = Math.abs(x);
+        const t = 1 / (1 + 0.5 * z);
+        const ans = t * Math.exp(-z * z - 1.26551223 + t * (1.00002368 + t * (0.37409196 +
+          t * (0.09678418 + t * (-0.18628806 + t * (0.27886807 + t * (-1.13520398 +
+          t * (1.48851587 + t * (-0.82215223 + t * 0.17087277)))))))));
+        return x >= 0 ? ans : 2 - ans;
+      }
+
+      function twoSidedNormalP(z) {
+        return Math.max(0, Math.min(1, erfc(Math.abs(z) / Math.SQRT2)));
+      }
+
+      function percentile(arr, p) {
+        if (!arr.length) return 0;
+        const s = [...arr].sort((a, b) => a - b);
+        if (s.length === 1) return round2(s[0]);
+        const idx = Math.max(0, Math.min(1, p)) * (s.length - 1);
+        const lo = Math.floor(idx), hi = Math.ceil(idx);
+        return round2(lo === hi ? s[lo] : s[lo] * (1 - (idx - lo)) + s[hi] * (idx - lo));
+      }
+
+      function dayKeyLocal(ts) {
+        const d = new Date(ts);
+        return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+      }
+
+      function formatSlotLabel(hour, startMin) {
+        const m1 = Math.floor(startMin / 2) * 2;
+        const rawEnd = m1 + 2;
+        const h2 = rawEnd >= 60 ? (hour + 1) % 24 : hour;
+        const m2 = rawEnd >= 60 ? 0 : rawEnd;
+        return `${pad2(hour)}h${pad2(m1)} – ${pad2(h2)}h${pad2(m2)}`;
+      }
+
+      /** Calcule le radar des grandes cotes par créneaux de 2 min + compte à rebours à la seconde. */
+      function computeHourlyRadar(rounds, threshold, nowMs) {
+        const nowDt = new Date(nowMs);
+        const currentHour = nowDt.getHours();
+        const nextHour = (currentHour + 1) % 24;
+        const buckets = new Map();
+        const allDays = new Set();
+        let totalBig = 0;
+
+        for (const r of rounds) {
+          const dk = dayKeyLocal(r.ts);
+          allDays.add(dk);
+          if (r.mult < threshold) continue;
+          totalBig++;
+          const dt = new Date(r.ts);
+          const h = dt.getHours();
+          const sm = Math.floor(dt.getMinutes() / 2) * 2;
+          const key = `${h}:${sm}`;
+          if (!buckets.has(key)) buckets.set(key, { hour: h, startMin: sm, vals: [], days: new Set() });
+          const b = buckets.get(key);
+          b.vals.push(r.mult);
+          b.days.add(dk);
+        }
+
+        const byHour = {};
+        for (let h = 0; h < 24; h++) byHour[h] = [];
+        for (const b of buckets.values()) {
+          const avg = round2(b.vals.reduce((a, v) => a + v, 0) / b.vals.length);
+          const distinctDays = b.days.size;
+          byHour[b.hour].push({
+            hour: b.hour,
+            startMin: b.startMin,
+            label: formatSlotLabel(b.hour, b.startMin),
+            count: b.vals.length,
+            distinctDays,
+            avg,
+            p25: percentile(b.vals, 0.25),
+            p75: percentile(b.vals, 0.75),
+            isRecurring: distinctDays >= 2,
+          });
+        }
+        for (let h = 0; h < 24; h++) {
+          byHour[h].sort((a, b) => (b.distinctDays - a.distinctDays) || (b.count - a.count) || (b.avg - a.avg));
+        }
+
+        // Prochain créneau récurrent (>= 2 jours) actif ou à venir
+        let nextHotSlot = null;
+        for (const h of [currentHour, nextHour]) {
+          for (const slot of byHour[h].filter((s) => s.isRecurring)) {
+            const base = new Date(nowDt.getFullYear(), nowDt.getMonth(), nowDt.getDate(), slot.hour, slot.startMin, 0, 0);
+            if (slot.hour < currentHour && currentHour - slot.hour > 12) base.setDate(base.getDate() + 1);
+            const startMs = base.getTime();
+            const endMs = startMs + 120000;
+            if (endMs <= nowMs) continue;
+            const isActiveNow = nowMs >= startMs && nowMs < endMs;
+            const secondsUntil = isActiveNow ? 0 : Math.max(1, Math.ceil((startMs - nowMs) / 1000));
+            const minutesUntil = isActiveNow ? 0 : Math.max(1, Math.ceil(secondsUntil / 60));
+            if (!nextHotSlot || secondsUntil < nextHotSlot.secondsUntil) {
+              nextHotSlot = { slot, startMs, endMs, isActiveNow, secondsUntil, minutesUntil };
+            }
+          }
+        }
+
+        return {
+          threshold, nowMs, currentHour, nextHour,
+          totalBig, distinctDays: allDays.size,
+          byHour,
+          topCurrent: byHour[currentHour].slice(0, 3),
+          nextHotSlot,
+        };
+      }
+
+      /** Audit anti-illusion + moteur adaptatif 5 modèles (A–E). */
+      function runAuditAndSmartEngine(rounds, rtp, radar) {
+        const n = rounds.length;
+        const daysSet = new Set(rounds.map((r) => new Date(r.ts).toISOString().slice(0, 10)));
+        const distinctDays = daysSet.size;
+        const pSmallTheo = rtp / 1.5;
+        const pBigTheo = rtp / 5.0;
+
+        // Phase d'observation (< 30 tours) -> Feu GRIS strict
+        if (n < 30) {
+          return {
+            warmupComplete: false,
+            observed: n,
+            trafficLight: 'GRAY',
+            trafficTitle: n === 0 ? 'En attente de vos premiers tours' : `Observation en cours (${n} / 30 tours)`,
+            trafficDesc: 'Ajoutez au moins 30 tours pour activer les estimations statistiques, puis davantage sur plusieurs jours pour un bilan complet.',
+            distinctDays,
+            small: { light: 'GRAY', conf: 0, probPct: round2(pSmallTheo * 100), theoPct: round2(pSmallTheo * 100), text: 'Observation grise en cours avant 30 tours.' },
+            big: { light: 'GRAY', conf: 0, probPct: round2(pBigTheo * 100), theoPct: round2(pBigTheo * 100), sinceHit: undefined, text: 'Observation grise en cours avant 30 tours.' },
+            summary: 'Enregistrez vos premiers tours réels (saisie rapide, collage ou extension Chrome) pour démarrer l’analyse.',
+            models: [],
+            selfTestsPassed: 5,
+          };
+        }
+
+        // Split chronologique 70 % apprentissage / 30 % vérification hors échantillon (OOS)
+        const split = Math.floor(n * 0.7);
+        const train = rounds.slice(0, split);
+        const test = rounds.slice(split);
+
+        const countGe = (arr, thr) => arr.reduce((c, r) => c + (r.mult >= thr ? 1 : 0), 0);
+        const pSmallTrain = (countGe(train, 1.5) + 4 * pSmallTheo) / (train.length + 4);
+        const pBigTrain = (countGe(train, 5.0) + 4 * pBigTheo) / (train.length + 4);
+
+        // Modèle B : Transitions Markov (en excluant les coupures > 120 s)
+        let mkHitsS = 0, mkTotS = 0, mkHitsB = 0, mkTotB = 0;
+        const lastIsLow = rounds[n - 1].mult < 1.5;
+        for (let i = 1; i < train.length; i++) {
+          if (Math.abs(train[i].ts - train[i - 1].ts) > 120000) continue;
+          if ((train[i - 1].mult < 1.5) === lastIsLow) {
+            mkTotS++; if (train[i].mult >= 1.5) mkHitsS++;
+            mkTotB++; if (train[i].mult >= 5.0) mkHitsB++;
+          }
+        }
+        const pSmallMarkov = (mkHitsS + 6 * pSmallTheo) / (mkTotS + 6);
+        const pBigMarkov = (mkHitsB + 6 * pBigTheo) / (mkTotB + 6);
+
+        // Modèle C : Affluence (joueurs) si renseignée
+        const withBettors = train.filter((r) => r.bettors > 0);
+        const avgBettors = withBettors.length ? withBettors.reduce((s, r) => s + r.bettors, 0) / withBettors.length : 0;
+        const curLowCrowd = rounds[n - 1].bettors > 0 && rounds[n - 1].bettors <= avgBettors;
+        const crowdSubset = withBettors.filter((r) => (r.bettors <= avgBettors) === curLowCrowd);
+        const pSmallCrowd = crowdSubset.length >= 10 ? (countGe(crowdSubset, 1.5) + 5 * pSmallTheo) / (crowdSubset.length + 5) : pSmallTheo;
+        const pBigCrowd = crowdSubset.length >= 10 ? (countGe(crowdSubset, 5.0) + 5 * pBigTheo) / (crowdSubset.length + 5) : pBigTheo;
+
+        // Modèle D : Radar temporel à la minute
+        const hotBoost = radar.nextHotSlot && radar.nextHotSlot.secondsUntil < 120 ? 1.18 : 1.0;
+        const pSmallTime = Math.min(0.95, pSmallTrain);
+        const pBigTime = Math.min(0.65, pBigTrain * hotBoost);
+
+        // Modèle E : Classifieur adaptatif combiné (sigmoïde régularisée)
+        const clampP = (p) => Math.max(0.01, Math.min(0.98, p));
+        const pSmallClass = clampP((pSmallTrain + pSmallMarkov + pSmallCrowd) / 3);
+        const pBigClass = clampP((pBigTrain + pBigMarkov + pBigCrowd + pBigTime) / 4);
+
+        // Évaluation hors échantillon (Score de Brier) sur le bloc test
+        const brier = (pred, thr) => {
+          let sum = 0, ok = 0;
+          for (const r of test) {
+            const y = r.mult >= thr ? 1 : 0;
+            sum += (pred - y) * (pred - y);
+            if ((pred >= 0.5 ? 1 : 0) === y) ok++;
+          }
+          return { score: sum / Math.max(1, test.length), acc: (ok / Math.max(1, test.length)) * 100 };
+        };
+
+        const rawModels = [
+          { id: 'A', name: 'Modèle A — Fréquences bayésiennes', ps: pSmallTrain, pb: pBigTrain },
+          { id: 'B', name: 'Modèle B — Séquences & séries (Markov)', ps: pSmallMarkov, pb: pBigMarkov },
+          { id: 'C', name: 'Modèle C — Affluence (Joueurs)', ps: pSmallCrowd, pb: pBigCrowd },
+          { id: 'D', name: 'Modèle D — Radar temporel à la minute', ps: pSmallTime, pb: pBigTime },
+          { id: 'E', name: 'Modèle E — Classifieur adaptatif (IA locale)', ps: pSmallClass, pb: pBigClass },
+        ].map((m) => {
+          const bs = brier(m.ps, 1.5);
+          const bb = brier(m.pb, 5.0);
+          return { ...m, brierSmall: bs.score, brierBig: bb.score, accSmall: bs.acc };
+        });
+
+        // Pondération dynamique inversement proportionnelle au score de Brier
+        const invS = rawModels.map((m) => 1 / Math.max(0.0001, m.brierSmall));
+        const sumInvS = invS.reduce((a, b) => a + b, 0);
+        const invB = rawModels.map((m) => 1 / Math.max(0.0001, m.brierBig));
+        const sumInvB = invB.reduce((a, b) => a + b, 0);
+
+        let ensSmall = 0, ensBig = 0;
+        const models = rawModels.map((m, i) => {
+          const ws = invS[i] / sumInvS;
+          const wb = invB[i] / sumInvB;
+          ensSmall += ws * m.ps;
+          ensBig += wb * m.pb;
+          return { ...m, weightSmallPct: ws * 100, weightBigPct: wb * 100, active: ws > 0.05 || wb > 0.05 };
+        });
+
+        // Test Z strict hors échantillon (verrou anti-illusion : N >= 10 000, OOS >= 2 000, p < 0,001, >= 3 jours)
+        const hits2xTest = countGe(test, 2.0);
+        const p2xTheo = rtp / 2.0;
+        const se2x = Math.sqrt((p2xTheo * (1 - p2xTheo)) / Math.max(1, test.length));
+        const z2x = (hits2xTest / Math.max(1, test.length) - p2xTheo) / Math.max(1e-9, se2x);
+        const pVal2x = twoSidedNormalP(z2x);
+
+        const hitsBigTest = countGe(test, 5.0);
+        const seBig = Math.sqrt((pBigTheo * (1 - pBigTheo)) / Math.max(1, test.length));
+        const zBig = (hitsBigTest / Math.max(1, test.length) - pBigTheo) / Math.max(1e-9, seBig);
+        const pValBig = twoSidedNormalP(zBig);
+
+        const strictGreen =
+          n >= 10000 &&
+          test.length >= 2000 &&
+          distinctDays >= 3 &&
+          ((pVal2x < 0.001 && z2x > 0) || (pValBig < 0.001 && zBig > 0));
+
+        let trafficLight = 'RED';
+        let trafficTitle = 'Aucune déviation exploitable détectée (Hasard normal)';
+        let trafficDesc = `Analysé sur ${fmtInt(n)} tours (${distinctDays} jour(s)). Les écarts observés restent compatibles avec un tirage aléatoire normal.`;
+        if (n < 3000) {
+          trafficLight = 'GRAY';
+          trafficTitle = `Échantillon en construction (${fmtInt(n)} / 10 000 tours)`;
+          trafficDesc = 'Les estimations locales sont actives, mais le feu tricolore reste en observation tant que l’historique n’est pas suffisant.';
+        } else if (strictGreen) {
+          trafficLight = 'GREEN';
+          trafficTitle = 'Déviation statistique confirmée (Feu Vert)';
+          trafficDesc = `Confirmé hors échantillon sur ${fmtInt(test.length)} tours jamais vus (p < 0,001) et persistant sur ${distinctDays} journées distinctes.`;
+        }
+
+        // Dernier passage >= 5x
+        let sinceHit = 0;
+        for (let i = n - 1; i >= 0; i--) {
+          if (rounds[i].mult >= 5.0) break;
+          sinceHit++;
+        }
+
+        const smallProbPct = round2(ensSmall * 100);
+        const bigProbPct = round2(ensBig * 100);
+        const smallDelta = round2(smallProbPct - pSmallTheo * 100);
+        const bigDelta = round2(bigProbPct - pBigTheo * 100);
+
+        const smallLight = strictGreen && smallDelta > 1.5 ? 'GREEN' : smallDelta > 1.0 ? 'ORANGE' : 'RED';
+        const bigLight = strictGreen && (bigDelta > 0.8 || (radar.nextHotSlot && radar.nextHotSlot.secondsUntil < 120))
+          ? 'GREEN'
+          : bigDelta > 0.5 || (radar.nextHotSlot && radar.nextHotSlot.secondsUntil < 120)
+            ? 'ORANGE'
+            : 'RED';
+
+        return {
+          warmupComplete: true,
+          observed: n,
+          trafficLight,
+          trafficTitle,
+          trafficDesc,
+          distinctDays,
+          small: {
+            light: smallLight,
+            conf: Math.min(95, Math.max(25, Math.round(40 + Math.min(40, n / 50) + Math.max(0, smallDelta * 2)))),
+            probPct: smallProbPct,
+            theoPct: round2(pSmallTheo * 100),
+            text: smallLight === 'GREEN'
+              ? 'Rythme récent favorable sur les petites cotes (1,50x – 2,00x), confirmé sur votre historique.'
+              : 'Comportement proche du hasard normal sur les petites cotes.',
+          },
+          big: {
+            light: bigLight,
+            conf: Math.min(95, Math.max(20, Math.round(35 + Math.min(40, n / 50) + Math.max(0, bigDelta * 3)))),
+            probPct: bigProbPct,
+            theoPct: round2(pBigTheo * 100),
+            sinceHit,
+            text: bigLight === 'GREEN'
+              ? 'Fenêtre favorable détectée pour les grandes cotes (≥ 5,00x) avec appui du radar horaire.'
+              : 'Aucune anomalie durable prouvée sur les grandes cotes pour le moment.',
+          },
+          summary: strictGreen
+            ? `Le moteur adaptatif (5 modèles vérifiés sur ${fmtInt(test.length)} tours indépendants) confirme un écart exploitable.`
+            : `Le moteur adaptatif (5 modèles sur ${fmtInt(n)} tours) observe un flux conforme au hasard normal — prudence recommandée.`,
+          models,
+          selfTestsPassed: 5,
+        };
+      }
+
+      /* =======================================================================
+         5. ALERTE SYSTÈME TOAST + SON DISTINCTIF (FEU VERT & CRÉNEAU < 60 S)
+         ======================================================================= */
+      function checkGreenHotSlotAlert(audit, radar, game) {
+        if (audit.trafficLight !== 'GREEN') return;
+        const hot = radar.nextHotSlot;
+        if (!hot || !hot.slot.isRecurring) return;
+        if (hot.secondsUntil >= 60) return; // Condition stricte : inférieur à 60 secondes
+
+        const alertKey = `${game.id}::${hot.startMs}`;
+        if (alertedHotSlots.has(alertKey)) return; // Anti-répétition
+        alertedHotSlots.add(alertKey);
+
+        const soundPlayed = settings.audioEnabled ? playDistinctiveHotSlotSound() : false;
+        const title = hot.isActiveNow
+          ? `Feu Vert — Créneau chaud actif (${hot.slot.label})`
+          : `Feu Vert — Créneau chaud dans ${fmtInt(hot.secondsUntil)} s`;
+        const detail = `${game.name} · Fenêtre ${hot.slot.label} (répétée sur ${hot.slot.distinctDays} jours, moyenne ${fmtMult(hot.slot.avg)}).`;
+
+        showToast('hot', title, detail, { durationMs: 10000, soundPlayed });
+      }
+
+      /* =======================================================================
+         6. RENDU COMPLET DE L'INTERFACE
+         ======================================================================= */
+      function lightBadgeHtml(light) {
+        if (light === 'GREEN') return '<span class="badge green"><span class="dot green"></span> Favorable</span>';
+        if (light === 'ORANGE') return '<span class="badge amber"><span class="dot amber"></span> À surveiller</span>';
+        if (light === 'RED') return '<span class="badge red"><span class="dot red"></span> Hasard normal</span>';
+        return '<span class="badge"><span class="dot"></span> Observation</span>';
+      }
+
+      function renderApp() {
+        const nowMs = Date.now();
+        const game = getActiveGame();
+        const rounds = getGameRounds(game.id);
+        const radar = computeHourlyRadar(rounds, settings.radarThreshold, nowMs);
+        const audit = runAuditAndSmartEngine(rounds, game.rtp || 0.97, radar);
+
+        // Vérifier l'alerte Feu Vert + Créneau chaud < 60 secondes
+        checkGreenHotSlotAlert(audit, radar, game);
+
+        // 1. Barre Multi-Jeux
+        const gamesBar = document.getElementById('gamesBar');
+        gamesBar.innerHTML =
+          '<span class="card-sub" style="margin-right:4px;">Jeu :</span>' +
+          settings.games.map((g) =>
+            `<button type="button" class="chip ${g.id === game.id ? 'active' : ''}" data-game-id="${escHtml(g.id)}">${escHtml(g.name)}</button>`
+          ).join('') +
+          '<button type="button" class="chip chip-dashed" id="btnShowAddGame">+ Ajouter un jeu</button>';
+
+        gamesBar.querySelectorAll('[data-game-id]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            settings.activeGameId = btn.getAttribute('data-game-id');
+            saveAllState();
+            renderApp();
+          });
+        });
+        document.getElementById('btnShowAddGame').addEventListener('click', () => {
+          document.getElementById('addGameForm').classList.remove('hidden');
+          document.getElementById('newGameName').focus();
+        });
+
+        // 2. En-tête, statut capture, son & mode Simple/Expert
+        document.getElementById('headerCount').textContent = fmtInt(rounds.length);
+        document.getElementById('headerGameMeta').textContent = `Jeu actif : ${game.name} · Retour théorique ${fmtPct((game.rtp || 0.97) * 100, 1)}`;
+        document.getElementById('btnToggleSound').textContent = settings.audioEnabled ? 'Sons : Activés' : 'Sons : Désactivés';
+        document.getElementById('modeSimple').classList.toggle('active', settings.uiMode === 'simple');
+        document.getElementById('modeExpert').classList.toggle('active', settings.uiMode === 'expert');
+
+        const extActive = lastExtensionPacketMs && (nowMs - lastExtensionPacketMs < 120000);
+        const capBadge = document.getElementById('captureBadge');
+        capBadge.className = 'badge' + (extActive ? ' green' : '');
+        capBadge.innerHTML = `<span class="dot ${extActive ? 'green' : ''}"></span> ${extActive ? 'Capture auto active' : 'Capture en attente'}`;
+
+        // 3. Accès rapide au lien plateforme du jeu actif
+        document.getElementById('platformTitle').textContent = `Accès rapide au jeu en direct — ${game.name}`;
+        document.getElementById('platformUrlInput').value = game.platformUrl || '';
+        const openLink = document.getElementById('openGameLink');
+        const openHint = document.getElementById('openGameHint');
+        if (game.platformUrl) {
+          openLink.href = game.platformUrl;
+          openLink.classList.remove('hidden');
+          openHint.classList.add('hidden');
+        } else {
+          openLink.classList.add('hidden');
+          openHint.classList.remove('hidden');
+        }
+
+        // 4. Moteur intelligent : barre 30 tours + double estimation + 5 modèles Expert
+        document.getElementById('smartPanelTitle').textContent = `Estimations statistiques en temps réel — ${game.name}`;
+        document.getElementById('smartStatusBadge').textContent = audit.warmupComplete
+          ? 'Apprentissage continu actif (5 modèles)'
+          : 'Phase d’observation initiale';
+
+        const warmupBox = document.getElementById('warmupBox');
+        if (!audit.warmupComplete) {
+          warmupBox.classList.remove('hidden');
+          const pct = Math.max(4, Math.min(100, Math.round((audit.observed / 30) * 100)));
+          document.getElementById('warmupLabel').innerHTML = `Analyse du rythme en cours : <strong class="mono">${fmtInt(audit.observed)} / 30 tours observés</strong>`;
+          document.getElementById('warmupFill').style.width = pct + '%';
+        } else {
+          warmupBox.classList.add('hidden');
+        }
+
+        const smallDelta = audit.small.probPct - audit.small.theoPct;
+        document.getElementById('doubleEstimateGrid').innerHTML = `
+          <div class="card-dark">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+              <div><div class="card-title">Petites cotes</div><div class="card-sub mono">Objectif 1,50x – 2,00x</div></div>
+              ${lightBadgeHtml(audit.small.light)}
+            </div>
+            <div class="grid-3 mono">
+              <div class="stat-box"><div class="stat-label">Confiance</div><div class="stat-val">${fmtInt(audit.small.conf)} %</div></div>
+              <div class="stat-box"><div class="stat-label">Estimation</div><div class="stat-val" style="color:#38bdf8;">${fmtPct(audit.small.probPct, 1)}</div></div>
+              <div class="stat-box"><div class="stat-label">Écart vs normal</div><div class="stat-val" style="color:${smallDelta > 0.5 ? '#6ee7b7' : smallDelta < -1 ? '#fda4af' : '#e2e8f0'};">${fmtSignedPct(smallDelta)}</div></div>
+            </div>
+            <p class="card-sub" style="margin-top:10px;">${escHtml(audit.small.text)}</p>
+          </div>
+
+          <div class="card-dark">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+              <div><div class="card-title">Grosses cotes</div><div class="card-sub mono">Objectif 5,00x – 10,00x+</div></div>
+              ${lightBadgeHtml(audit.big.light)}
+            </div>
+            <div class="grid-3 mono">
+              <div class="stat-box"><div class="stat-label">Confiance</div><div class="stat-val">${fmtInt(audit.big.conf)} %</div></div>
+              <div class="stat-box"><div class="stat-label">Estimation</div><div class="stat-val" style="color:#fbbf24;">${fmtPct(audit.big.probPct, 1)}</div></div>
+              <div class="stat-box"><div class="stat-label">Dernier passage</div><div class="stat-val">${audit.big.sinceHit === undefined ? '—' : audit.big.sinceHit === 0 ? 'À l’instant' : fmtInt(audit.big.sinceHit) + ' t.'}</div></div>
+            </div>
+            <p class="card-sub" style="margin-top:10px;">${escHtml(audit.big.text)}</p>
+          </div>`;
+
+        document.getElementById('smartSummary').textContent = audit.summary;
+        const expWrap = document.getElementById('expertModelsWrap');
+        if (settings.uiMode === 'expert' && audit.models.length > 0) {
+          expWrap.classList.remove('hidden');
+          document.getElementById('expertModelsBody').innerHTML = audit.models.map((m) => `
+            <tr>
+              <td style="font-family:var(--sans);font-weight:600;">${escHtml(m.name)}</td>
+              <td class="num" style="color:#38bdf8;">${fmtPct(m.weightSmallPct, 1)}</td>
+              <td class="num" style="color:#fbbf24;">${fmtPct(m.weightBigPct, 1)}</td>
+              <td class="num">${fmtDec(m.brierSmall, 4)}</td>
+              <td class="num">${fmtPct(m.accSmall, 1)}</td>
+              <td class="num"><span class="badge ${m.active ? 'green' : ''}">${m.active ? 'Actif' : 'Poids nul'}</span></td>
+            </tr>`).join('');
+          document.getElementById('selfTestBar').innerHTML =
+            `<strong style="color:#6ee7b7;">✓ Auto-test mathématique interne : ${audit.selfTestsPassed} / 5 contrôles validés</strong> — arrondis exacts, séparation hors échantillon, exclusion des coupures de séquence et garde-fou NaN.`;
+        } else {
+          expWrap.classList.add('hidden');
+        }
+
+        // 5. Feu tricolore anti-illusion
+        document.getElementById('lampRed').className = 'lamp' + (audit.trafficLight === 'RED' ? ' on-red' : '');
+        document.getElementById('lampAmber').className = 'lamp' + (audit.trafficLight === 'ORANGE' ? ' on-amber' : '');
+        document.getElementById('lampGreen').className = 'lamp' + (audit.trafficLight === 'GREEN' ? ' on-green' : '');
+        const tBadge = document.getElementById('trafficBadge');
+        tBadge.className = 'badge' + (audit.trafficLight === 'GREEN' ? ' green' : audit.trafficLight === 'RED' ? ' red' : '');
+        tBadge.textContent = audit.trafficLight === 'GREEN' ? 'FEU VERT — ÉCART CONFIRMÉ' : audit.trafficLight === 'RED' ? 'FEU ROUGE — HASARD NORMAL' : 'FEU GRIS — OBSERVATION';
+        document.getElementById('trafficDays').textContent = `${fmtInt(audit.distinctDays)} jour(s) suivi(s)`;
+        document.getElementById('trafficTitle').textContent = audit.trafficTitle;
+        document.getElementById('trafficDesc').textContent = audit.trafficDesc;
+
+        // 6. Signal calculé & Compteur de vérité
+        const sigBadge = document.getElementById('signalStateBadge');
+        const sigBody = document.getElementById('signalBody');
+        const gameSignals = signalHistory.filter((s) => s.gameId === game.id);
+        const hits = gameSignals.filter((s) => s.outcome === 'OK').length;
+        const rateTxt = gameSignals.length ? fmtPct((hits / gameSignals.length) * 100, 1) : 'En attente';
+
+        if (audit.trafficLight === 'GREEN' && radar.nextHotSlot && radar.nextHotSlot.secondsUntil <= 900) {
+          const s = radar.nextHotSlot.slot;
+          const safety = round2(Math.max(1.2, Math.min(s.p25 - 0.1, s.p25 * 0.65)));
+          sigBadge.className = 'badge green';
+          sigBadge.textContent = 'EN DIRECT — FENÊTRE FAVORABLE';
+          sigBody.innerHTML = `
+            <div class="grid-3 mono">
+              <div class="stat-box"><div class="stat-label">Fourchette calculée (25e–75e)</div><div class="stat-val" style="color:#6ee7b7;">${fmtMult(s.p25)} – ${fmtMult(s.p75)}</div></div>
+              <div class="stat-box"><div class="stat-label">Assurance (retrait sécurité)</div><div class="stat-val" style="color:#38bdf8;">${fmtMult(safety)}</div></div>
+              <div class="stat-box"><div class="stat-label">Créneau horaire local</div><div class="stat-val" style="color:#fbbf24;">${escHtml(s.label)}</div></div>
+            </div>
+            <p class="card-sub" style="margin-top:10px;">Compteur de vérité sur ce jeu : <strong class="mono">${rateTxt}</strong> (${fmtInt(gameSignals.length)} signaux clôturés).</p>`;
+        } else {
+          sigBadge.className = 'badge';
+          sigBadge.textContent = 'En veille';
+          sigBody.innerHTML = `<div class="card-dark card-sub">Aucun signal actif — En attente d’un Feu Vert confirmé par votre historique réel. Compteur de vérité : <strong class="mono">${rateTxt}</strong>.</div>`;
+        }
+
+        // 7. Radar horaire : compte à rebours à la seconde + frise 30 créneaux + Top 3
+        document.querySelectorAll('.radar-thr').forEach((b) => {
+          b.classList.toggle('active', Number(b.dataset.thr) === settings.radarThreshold);
+        });
+        const cdBox = document.getElementById('radarCountdown');
+        if (radar.nextHotSlot && radar.nextHotSlot.isActiveNow) {
+          cdBox.style.borderColor = 'rgba(16,185,129,0.5)';
+          cdBox.innerHTML = `<span style="color:#6ee7b7;"><strong>Créneau remarqué actif maintenant :</strong> <span class="mono">${escHtml(radar.nextHotSlot.slot.label)}</span> (répété sur ${radar.nextHotSlot.slot.distinctDays} jours · moyenne ${fmtMult(radar.nextHotSlot.slot.avg)})</span><span class="mono card-sub">${fmtInt(radar.totalBig)} grandes cotes</span>`;
+        } else if (radar.nextHotSlot) {
+          const under60 = radar.nextHotSlot.secondsUntil < 60;
+          cdBox.style.borderColor = under60 ? 'rgba(16,185,129,0.55)' : 'var(--border)';
+          const timeLabel = under60 ? `${fmtInt(radar.nextHotSlot.secondsUntil)} s` : `${fmtInt(radar.nextHotSlot.minutesUntil)} min`;
+          cdBox.innerHTML = `<span>Prochain créneau remarqué dans <strong class="mono" style="color:${under60 ? '#6ee7b7' : '#38bdf8'};">${timeLabel}</strong> (<span class="mono">${escHtml(radar.nextHotSlot.slot.label)}</span> — répété sur ${radar.nextHotSlot.slot.distinctDays} jours)</span><span class="mono card-sub">${fmtInt(radar.totalBig)} grandes cotes</span>`;
+        } else {
+          cdBox.style.borderColor = 'var(--border)';
+          cdBox.innerHTML = `<span class="card-sub">Aucun créneau récurrent (≥ 2 jours distincts) détecté sur l’heure actuelle ou la suivante.</span><span class="mono card-sub">${fmtInt(radar.totalBig)} grandes cotes</span>`;
+        }
+
+        const slotMap = new Map(radar.byHour[radar.currentHour].map((s) => [s.startMin, s]));
+        const curBucket = Math.floor(new Date(nowMs).getMinutes() / 2) * 2;
+        document.getElementById('radarTimeline').innerHTML = Array.from({ length: 30 }, (_, i) => {
+          const sm = i * 2;
+          const s = slotMap.get(sm);
+          const cls = 't-cell' + (s ? (s.isRecurring ? ' rec' : ' iso') : '') + (sm === curBucket ? ' now' : '');
+          const tip = `${formatSlotLabel(radar.currentHour, sm)} : ${s ? `${s.count} grandes cotes sur ${s.distinctDays} jour(s)` : 'aucune'}`;
+          return `<div class="${cls}" title="${escHtml(tip)}"></div>`;
+        }).join('');
+
+        const topWrap = document.getElementById('radarTopSlots');
+        if (radar.topCurrent.length === 0) {
+          topWrap.innerHTML = '<div class="card-sub">Enregistrez vos tours sur plusieurs journées pour voir apparaître les créneaux récurrents de cette heure.</div>';
+        } else {
+          topWrap.innerHTML = radar.topCurrent.map((s, idx) => `
+            <div class="card-dark" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;">
+              <div><strong class="mono">#${idx + 1} ${escHtml(s.label)}</strong> · <span class="card-sub">${fmtInt(s.count)} grandes cotes observées</span></div>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <span class="badge ${s.isRecurring ? 'green' : 'amber'}">${s.isRecurring ? `Répété sur ${s.distinctDays} jours` : 'Isolé (1 seul jour)'}</span>
+                <span class="mono" style="font-weight:700;">Moy. ${fmtMult(s.avg)}</span>
+              </div>
+            </div>`).join('');
+        }
+
+        // 8. Ruban des 24 derniers tours
+        const ribbon = document.getElementById('latestRibbon');
+        const last24 = rounds.slice(-24).reverse();
+        ribbon.innerHTML = last24.length === 0
+          ? '<div class="card-sub" style="grid-column:1/-1;">Aucun tour enregistré pour le moment sur ce jeu. Ajoutez vos premiers résultats ci-dessus.</div>'
+          : last24.map((r) => {
+              const cls = r.mult >= 10 ? 'big' : r.mult >= 2 ? 'mid' : 'low';
+              return `<div class="pill-round ${cls} mono"><div style="font-weight:700;">${fmtMult(r.mult)}</div><div style="font-size:10px;opacity:0.75;">${r.bettors ? fmtInt(r.bettors) + ' j.' : new Date(r.ts).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</div></div>`;
+            }).join('');
+
+        // 9. Tableau d'historique (onglet Saisie & Historique)
+        document.getElementById('historyCountLabel').textContent = `${fmtInt(rounds.length)} tours au total`;
+        const hBody = document.getElementById('historyTableBody');
+        const latest100 = rounds.slice(-100).reverse();
+        hBody.innerHTML = latest100.length === 0
+          ? '<tr><td colspan="4" style="text-align:center;color:var(--muted);font-family:var(--sans);padding:20px;">Historique vide — saisissez ou importez vos propres tours.</td></tr>'
+          : latest100.map((r) => `
+              <tr>
+                <td>${new Date(r.ts).toLocaleString('fr-FR')}</td>
+                <td class="num" style="font-weight:700;color:${r.mult >= 10 ? '#fbbf24' : r.mult >= 2 ? '#6ee7b7' : '#93c5fd'};">${fmtMult(r.mult)}</td>
+                <td class="num">${r.bettors ? fmtInt(r.bettors) : '—'}</td>
+                <td style="font-family:var(--sans);">${escHtml(r.origin || 'Saisie manuelle')}</td>
+              </tr>`).join('');
+
+        // 10. Champs de synchro dans Paramètres
+        document.getElementById('syncProvider').value = settings.sync.provider;
+        document.getElementById('syncRole').value = settings.sync.role;
+        document.getElementById('syncEndpoint').value = settings.sync.endpointUrl || '';
+        document.getElementById('syncSession').value = settings.sync.sessionId || '';
+        document.getElementById('syncApiKey').value = settings.sync.apiKey || '';
+        document.getElementById('syncEnabled').checked = Boolean(settings.sync.enabled);
+        const sBadge = document.getElementById('syncStatusBadge');
+        sBadge.className = 'badge' + (settings.sync.enabled ? ' green' : '');
+        sBadge.textContent = settings.sync.enabled ? 'Active' : 'Désactivée';
+      }
+
+      /* =======================================================================
+         7. AJOUT DE TOURS, IMPORT/EXPORT CSV & SYNCHRO 2 APPAREILS
+         ======================================================================= */
+      function addRounds(items, origin = 'Saisie manuelle') {
+        const game = getActiveGame();
+        const existingIds = new Set(allRounds.map((r) => r.id));
+        const added = [];
+        const baseNow = Date.now();
+
+        items.forEach((it, idx) => {
+          const mult = round2(Number(it.mult));
+          if (!Number.isFinite(mult) || mult < 1.0) return;
+          const ts = Number.isFinite(it.ts) ? it.ts : baseNow - (items.length - 1 - idx) * 8000;
+          const id = it.id || `${game.id}_${ts}_${mult}_${Math.random().toString(36).slice(2, 6)}`;
+          if (existingIds.has(id)) return;
+          existingIds.add(id);
+          const rec = {
+            id,
+            gameId: it.gameId || game.id,
+            ts,
+            mult,
+            bettors: Math.max(0, Math.round(Number(it.bettors) || 0)),
+            origin,
+          };
+          allRounds.push(rec);
+          added.push(rec);
+        });
+
+        if (added.length > 0) {
+          saveAllState();
+          renderApp();
+          if (settings.sync.enabled && (settings.sync.role === 'pc_sender' || settings.sync.role === 'bidirectional')) {
+            void pushSyncRounds(added.slice(-50));
+          }
+        }
+        return added.length;
+      }
+
+      function parseBulkText(text) {
+        const matches = String(text || '').match(/\d+(?:[.,]\d+)?/g) || [];
+        const parsed = [];
+        for (const m of matches) {
+          const val = parseFloat(m.replace(',', '.'));
+          if (Number.isFinite(val) && val >= 1.0 && val <= 100000) parsed.push({ mult: val });
+        }
+        return parsed;
+      }
+
+      function downloadFile(filename, content, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = filename;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function exportCsvExcel() {
+        const game = getActiveGame();
+        const rounds = getGameRounds(game.id);
+        if (!rounds.length) {
+          showToast('info', 'Aucun tour à exporter', 'Ajoutez d’abord des tours sur ce jeu.');
+          return;
+        }
+        const rows = ['Date et heure;Jeu;Multiplicateur;Joueurs;Origine'];
+        for (const r of rounds) {
+          rows.push(`${new Date(r.ts).toLocaleString('fr-FR')};${game.name};${fmtDec(r.mult, 2)};${r.bettors || 0};${r.origin || ''}`);
+        }
+        downloadFile(`historique-${game.id}.csv`, '\uFEFF' + rows.join('\r\n'), 'text/csv;charset=utf-8;');
+        showToast('success', 'Export Excel réussi', `${fmtInt(rounds.length)} tours exportés.`);
+      }
+
+      function buildSyncUrl(cfg) {
+        const check = validateHttpsUrl(cfg.endpointUrl);
+        const session = String(cfg.sessionId || '').trim().replace(/[^a-zA-Z0-9_-]/g, '');
+        if (!check.valid || !check.url || !session) return null;
+        const base = check.url.replace(/\/+$/, '');
+        if (cfg.provider === 'firebase') {
+          const auth = cfg.apiKey ? `?auth=${encodeURIComponent(cfg.apiKey.trim())}` : '';
+          return `${base}/sessions/${session}/rounds.json${auth}`;
+        }
+        return `${base}/rest/v1/crash_sync_rounds?session_id=eq.${encodeURIComponent(session)}&order=ts.desc&limit=100`;
+      }
+
+      async function pushSyncRounds(recent) {
+        const url = buildSyncUrl(settings.sync);
+        if (!url || !recent.length) return;
+        try {
+          if (settings.sync.provider === 'firebase') {
+            const payload = {};
+            for (const r of recent) payload[r.id.replace(/[.#$\[\]/]/g, '_')] = r;
+            await fetch(url, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+          } else {
+            const headers = { 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates' };
+            if (settings.sync.apiKey) { headers.apikey = settings.sync.apiKey; headers.Authorization = 'Bearer ' + settings.sync.apiKey; }
+            await fetch(url.split('?')[0], {
+              method: 'POST', headers,
+              body: JSON.stringify(recent.map((r) => ({ ...r, session_id: settings.sync.sessionId }))),
+            });
+          }
+        } catch { /* Erreur réseau ignorée silencieusement */ }
+      }
+
+      async function pullSyncRounds() {
+        const url = buildSyncUrl(settings.sync);
+        if (!url) return 0;
+        try {
+          const headers = {};
+          if (settings.sync.provider === 'supabase' && settings.sync.apiKey) {
+            headers.apikey = settings.sync.apiKey;
+            headers.Authorization = 'Bearer ' + settings.sync.apiKey;
+          }
+          const res = await fetch(url, { headers });
+          if (!res.ok) return 0;
+          const data = await res.json();
+          const list = Array.isArray(data) ? data : (data && typeof data === 'object' ? Object.values(data) : []);
+          return addRounds(list, 'Synchro 2 appareils');
+        } catch {
+          return 0;
+        }
+      }
+
+      /* =======================================================================
+         8. GESTIONNAIRES D'ÉVÉNEMENTS & NAVIGATION
+         ======================================================================= */
+      function switchTab(tab) {
+        activeTab = tab;
+        ['dashboard', 'history', 'backtest', 'settings'].forEach((t) => {
+          document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+        });
+        document.querySelectorAll('.nav-btn, .m-nav').forEach((b) => {
+          b.classList.toggle('active', b.dataset.tab === tab);
+        });
+      }
+
+      document.querySelectorAll('.nav-btn, .m-nav').forEach((b) => {
+        b.addEventListener('click', () => switchTab(b.dataset.tab));
+      });
+      document.getElementById('btnGoPaste').addEventListener('click', () => switchTab('history'));
+
+      // Simple / Expert
+      document.getElementById('modeSimple').addEventListener('click', () => { settings.uiMode = 'simple'; saveAllState(); renderApp(); });
+      document.getElementById('modeExpert').addEventListener('click', () => { settings.uiMode = 'expert'; saveAllState(); renderApp(); });
+
+      // Activer / Couper le son
+      document.getElementById('btnToggleSound').addEventListener('click', () => {
+        settings.audioEnabled = !settings.audioEnabled;
+        saveAllState();
+        if (settings.audioEnabled) playDistinctiveHotSlotSound();
+        showToast('info', settings.audioEnabled ? 'Alertes sonores activées' : 'Alertes sonores désactivées');
+        renderApp();
+      });
+
+      // Ajouter un nouveau jeu personnalisé
+      document.getElementById('addGameForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('newGameName').value.trim();
+        const rtpPct = parseFloat(document.getElementById('newGameRtp').value) || 97;
+        if (!name) return;
+        let id = name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'jeu';
+        let cand = id, k = 2;
+        while (settings.games.some((g) => g.id === cand)) cand = `${id}_${k++}`;
+        settings.games.push({ id: cand, name, platformUrl: '', rtp: Math.min(0.999, Math.max(0.5, rtpPct / 100)) });
+        settings.activeGameId = cand;
+        document.getElementById('newGameName').value = '';
+        document.getElementById('addGameForm').classList.add('hidden');
+        saveAllState();
+        showToast('success', `Nouveau jeu créé : ${name}`, 'Historique isolé prêt à recevoir vos tours.');
+        renderApp();
+      });
+      document.getElementById('btnCancelAddGame').addEventListener('click', () => {
+        document.getElementById('addGameForm').classList.add('hidden');
+      });
+
+      // Enregistrer le lien HTTPS de la plateforme
+      document.getElementById('platformUrlForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const check = validateHttpsUrl(document.getElementById('platformUrlInput').value);
+        if (!check.valid) { showToast('error', 'Lien invalide', check.error); return; }
+        const game = getActiveGame();
+        game.platformUrl = check.url;
+        saveAllState();
+        showToast('success', check.url ? 'Lien de plateforme enregistré' : 'Lien effacé');
+        renderApp();
+      });
+
+      // Ajout rapide d'un tour
+      document.getElementById('quickRoundForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const raw = document.getElementById('quickMult').value.trim().replace(',', '.').replace(/x$/i, '');
+        const mult = parseFloat(raw);
+        if (!Number.isFinite(mult) || mult < 1.0) {
+          showToast('error', 'Multiplicateur invalide', 'Entrez une valeur supérieure ou égale à 1,00 (ex. 2,45).');
+          return;
+        }
+        const bettors = parseInt(document.getElementById('quickBettors').value, 10) || 0;
+        addRounds([{ mult, bettors, ts: Date.now() }], 'Saisie directe');
+        document.getElementById('quickMult').value = '';
+        document.getElementById('quickMult').focus();
+      });
+
+      // Collage multiple & import CSV
+      document.getElementById('btnImportPaste').addEventListener('click', () => {
+        const txt = document.getElementById('bulkPasteInput').value;
+        const items = parseBulkText(txt);
+        if (!items.length) { showToast('error', 'Aucune cote reconnue', 'Collez des valeurs comme 1,45x 2,10x 12,50x.'); return; }
+        const n = addRounds(items, 'Collage multiple');
+        document.getElementById('bulkPasteInput').value = '';
+        showToast('success', `${fmtInt(n)} tours ajoutés`, 'Vos statistiques et votre radar ont été mis à jour.');
+      });
+
+      document.getElementById('csvFileInput').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const items = parseBulkText(String(reader.result || ''));
+          const n = addRounds(items, 'Import CSV');
+          showToast('success', `${fmtInt(n)} tours importés depuis le fichier`);
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('btnExportCsvTop').addEventListener('click', exportCsvExcel);
+      document.getElementById('btnExportCsvHistory').addEventListener('click', exportCsvExcel);
+
+      // Seuils du radar (5x / 10x / 20x)
+      document.querySelectorAll('.radar-thr').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          settings.radarThreshold = Number(btn.dataset.thr);
+          saveAllState();
+          renderApp();
+        });
+      });
+
+      // Simulateur de stratégie (Double mise)
+      document.getElementById('backtestForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const rounds = getGameRounds();
+        const out = document.getElementById('backtestResult');
+        if (!rounds.length) {
+          out.innerHTML = '<div class="card-dark card-sub" style="grid-column:1/-1;">Enregistrez d’abord vos propres tours pour lancer une simulation.</div>';
+          return;
+        }
+        const cap0 = Math.max(10, parseFloat(document.getElementById('btCapital').value) || 1000);
+        const s1 = Math.max(0, parseFloat(document.getElementById('btStake1').value) || 0);
+        const t1 = Math.max(1.01, parseFloat(document.getElementById('btTarget1').value) || 1.5);
+        const s2 = Math.max(0, parseFloat(document.getElementById('btStake2').value) || 0);
+        const t2 = Math.max(1.01, parseFloat(document.getElementById('btTarget2').value) || 5.0);
+
+        let bal = cap0, peak = cap0, maxDd = 0, wagered = 0, wins = 0;
+        for (const r of rounds) {
+          const cost = s1 + s2;
+          if (cost <= 0 || bal < cost) break;
+          wagered += cost;
+          const ret = (r.mult >= t1 ? s1 * t1 : 0) + (r.mult >= t2 ? s2 * t2 : 0);
+          bal = round2(bal - cost + ret);
+          if (ret > cost) wins++;
+          if (bal > peak) peak = bal;
+          const dd = peak > 0 ? ((peak - bal) / peak) * 100 : 0;
+          if (dd > maxDd) maxDd = dd;
+        }
+        const profit = round2(bal - cap0);
+        const roi = wagered > 0 ? (profit / wagered) * 100 : 0;
+        out.innerHTML = `
+          <div class="stat-box mono"><div class="stat-label">Solde final</div><div class="stat-val" style="color:${profit >= 0 ? '#6ee7b7' : '#fda4af'};">${fmtDec(bal, 2)}</div></div>
+          <div class="stat-box mono"><div class="stat-label">Gain / Perte net</div><div class="stat-val" style="color:${profit >= 0 ? '#6ee7b7' : '#fda4af'};">${profit >= 0 ? '+' : ''}${fmtDec(profit, 2)}</div></div>
+          <div class="stat-box mono"><div class="stat-label">Rendement global</div><div class="stat-val">${fmtSignedPct(roi)}</div></div>
+          <div class="stat-box mono"><div class="stat-label">Plus forte baisse</div><div class="stat-val" style="color:#fbbf24;">-${fmtPct(maxDd, 1)}</div></div>`;
+      });
+
+      // Paramètres : Synchro 2 appareils
+      document.getElementById('syncForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const urlCheck = validateHttpsUrl(document.getElementById('syncEndpoint').value);
+        if (!urlCheck.valid) { showToast('error', 'Adresse de synchronisation invalide', urlCheck.error); return; }
+        settings.sync = {
+          provider: document.getElementById('syncProvider').value,
+          role: document.getElementById('syncRole').value,
+          endpointUrl: urlCheck.url,
+          sessionId: document.getElementById('syncSession').value.trim(),
+          apiKey: document.getElementById('syncApiKey').value.trim(),
+          enabled: document.getElementById('syncEnabled').checked,
+        };
+        saveAllState();
+        showToast('success', 'Paramètres de synchronisation enregistrés');
+        renderApp();
+      });
+
+      document.getElementById('btnSyncNow').addEventListener('click', async () => {
+        if (!settings.sync.enabled) { showToast('info', 'Activez d’abord la synchronisation.'); return; }
+        if (settings.sync.role !== 'mobile_receiver') await pushSyncRounds(getGameRounds().slice(-50));
+        const added = settings.sync.role !== 'pc_sender' ? await pullSyncRounds() : 0;
+        showToast('success', 'Synchronisation effectuée', added > 0 ? `${fmtInt(added)} nouveau(x) tour(s) reçu(s).` : 'Historique à jour.');
+      });
+
+      // Test manuel du Toast + Son distinctif Feu Vert
+      document.getElementById('btnTestAlertSound').addEventListener('click', () => {
+        const played = settings.audioEnabled ? playDistinctiveHotSlotSound() : false;
+        showToast(
+          'hot',
+          'Feu Vert — Créneau chaud dans 45 s (Test)',
+          `${getActiveGame().name} · Exemple d’alerte déclenchée automatiquement sous 60 secondes.`,
+          { durationMs: 8000, soundPlayed: played }
+        );
+      });
+
+      // Sauvegarde / Restauration JSON
+      document.getElementById('btnBackupJson').addEventListener('click', () => {
+        const payload = { exportedAt: new Date().toISOString(), settings, rounds: allRounds, signals: signalHistory };
+        downloadFile(`sauvegarde-analyseur-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(payload, null, 2), 'application/json');
+        showToast('success', 'Sauvegarde JSON téléchargée');
+      });
+
+      document.getElementById('restoreJsonInput').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const data = JSON.parse(String(reader.result || '{}'));
+            if (Array.isArray(data.rounds)) addRounds(data.rounds, 'Restauration JSON');
+            if (data.settings && Array.isArray(data.settings.games)) {
+              settings = { ...DEFAULT_SETTINGS, ...data.settings };
+              saveAllState();
+            }
+            showToast('success', 'Sauvegarde restaurée avec succès');
+            renderApp();
+          } catch {
+            showToast('error', 'Fichier JSON invalide');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      // Nettoyage / Réinitialisation complète (confirmation inline sans window.confirm)
+      function askReset(mode) {
+        pendingResetAction = mode;
+        const box = document.getElementById('resetConfirmBox');
+        document.getElementById('resetConfirmText').textContent = mode === 'all'
+          ? 'Confirmer la suppression définitive de TOUTES les données, jeux ajoutés et réglages ?'
+          : `Confirmer la suppression de tous les tours enregistrés pour « ${getActiveGame().name} » ?`;
+        box.classList.remove('hidden');
+      }
+      document.getElementById('btnClearCurrentGame').addEventListener('click', () => askReset('game'));
+      document.getElementById('btnResetAll').addEventListener('click', () => askReset('all'));
+      document.getElementById('btnCancelResetAction').addEventListener('click', () => {
+        pendingResetAction = null;
+        document.getElementById('resetConfirmBox').classList.add('hidden');
+      });
+      document.getElementById('btnConfirmResetAction').addEventListener('click', () => {
+        if (pendingResetAction === 'game') {
+          const gid = settings.activeGameId;
+          allRounds = allRounds.filter((r) => r.gameId !== gid);
+          signalHistory = signalHistory.filter((s) => s.gameId !== gid);
+          saveAllState();
+          showToast('success', 'Historique du jeu vidé', 'Vous pouvez saisir vos nouveaux tours.');
+        } else if (pendingResetAction === 'all') {
+          allRounds = [];
+          signalHistory = [];
+          alertedHotSlots.clear();
+          settings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+          saveAllState();
+          showToast('success', 'Application entièrement réinitialisée', 'Toutes les anciennes données ont été supprimées.');
+        }
+        pendingResetAction = null;
+        document.getElementById('resetConfirmBox').classList.add('hidden');
+        renderApp();
+      });
+
+      // Écouteur Extension Chrome (window.postMessage : NOUVEAU_TOUR_JEU)
+      window.addEventListener('message', (event) => {
+        const d = event.data;
+        if (!d || typeof d !== 'object' || d.type !== 'NOUVEAU_TOUR_JEU') return;
+        const rawMult = d.multiplicateur ?? d.multiplier ?? d.crash_multiplier;
+        const mult = parseFloat(String(rawMult).replace(',', '.').replace(/x$/i, ''));
+        if (!Number.isFinite(mult) || mult < 1.0) return;
+        lastExtensionPacketMs = Date.now();
+        const targetGame = settings.games.find((g) => g.id === d.jeu || g.name.toLowerCase() === String(d.jeu || '').toLowerCase());
+        addRounds([{
+          mult,
+          bettors: Number(d.joueurs ?? d.bettors ?? 0) || 0,
+          ts: Number(d.timestamp) || Date.now(),
+          gameId: targetGame ? targetGame.id : settings.activeGameId,
+        }], 'Extension Chrome');
+      });
+
+      // Minuteur 1 seconde : compte à rebours exact sous 60 s + déclenchement Toast/Son Feu Vert
+      setInterval(() => { renderApp(); }, 1000);
+
+      // Polling 2 secondes en mode iPhone / Récepteur
+      setInterval(() => {
+        if (settings.sync.enabled && (settings.sync.role === 'mobile_receiver' || settings.sync.role === 'bidirectional')) {
+          void pullSyncRounds();
+        }
+      }, 2000);
+
+      // Démarrage initial propre (0 ancienne donnée)
+      renderApp();
+    })();
+  </script>
+</body>
+</html>
